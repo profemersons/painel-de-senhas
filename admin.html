@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Painel Administrativo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+    <script src="./config.js"></script>
+
+
+    <style>
+        * {
+
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+
+        }
+
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            background: #0f172a;
+
+            color: white;
+
+            min-height: 100vh;
+
+            padding: 20px;
+
+        }
+
+
+        .container {
+
+            max-width: 900px;
+
+            margin: auto;
+
+        }
+
+
+        h1 {
+
+            font-size: 28px;
+
+            margin-bottom: 20px;
+
+        }
+
+
+        .card {
+
+            background: #111827;
+
+            border-radius: 24px;
+
+            padding: 20px;
+
+            margin-bottom: 20px;
+
+            box-shadow:
+                0 15px 40px rgba(0, 0, 0, .25);
+
+        }
+
+
+        h2 {
+
+            font-size: 20px;
+
+            margin-bottom: 15px;
+
+        }
+
+
+        select,
+        input {
+
+            width: 100%;
+
+            padding: 14px;
+
+            border: none;
+
+            border-radius: 14px;
+
+            background: #1f2937;
+
+            color: white;
+
+            font-size: 16px;
+
+            margin-bottom: 12px;
+
+        }
+
+
+        input[type="color"] {
+
+            height: 50px;
+
+            padding: 5px;
+
+        }
+
+
+        button {
+
+            border: none;
+
+            border-radius: 14px;
+
+            padding: 14px 18px;
+
+            font-size: 15px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            color: white;
+
+        }
+
+
+        button:disabled {
+
+            opacity: .5;
+
+        }
+
+
+        .btn-primary {
+
+            background: #2563eb;
+
+        }
+
+
+        .btn-green {
+
+            background: #22c55e;
+
+        }
+
+
+        .btn-red {
+
+            background: #ef4444;
+
+        }
+
+
+        .btn-orange {
+
+            background: #f59e0b;
+
+        }
+
+
+        .btn-gray {
+
+            background: #334155;
+
+        }
+
+
+
+        .grid {
+
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 12px;
+
+        }
+
+
+
+        .mesa-card {
+
+            background: #1f2937;
+
+            border-radius: 20px;
+
+            padding: 18px;
+
+            margin-bottom: 15px;
+
+            border-left: 8px solid #2563eb;
+
+        }
+
+
+
+        .mesa-top {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            margin-bottom: 10px;
+
+        }
+
+
+
+        .codigo {
+
+            font-size: 24px;
+
+            font-weight: 800;
+
+        }
+
+
+
+        .badge {
+
+            padding: 5px 10px;
+
+            border-radius: 20px;
+
+            font-size: 12px;
+
+            background: #334155;
+
+        }
+
+
+
+        .info {
+
+            opacity: .8;
+
+            margin-bottom: 8px;
+
+        }
+
+
+
+        .senha-box {
+
+            font-size: 18px;
+
+            margin: 15px 0;
+
+        }
+
+
+
+        .acoes {
+
+            display: flex;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+        }
+
+
+
+        .acoes button {
+
+            flex: 1;
+
+        }
+
+
+
+        .form-hidden {
+
+            display: none;
+
+        }
+
+
+
+        .modal-title {
+
+            margin-bottom: 15px;
+
+        }
+
+
+        @media(max-width:600px) {
+
+            .grid {
+
+                grid-template-columns: 1fr;
+
+            }
+
+            .acoes button {
+
+                width: 100%;
+
+            }
+
+        }
+    </style>
+
+
+</head>
+
+
+<body>
+
+
+    <div class="container">
+
+
+        <h1>
+            ⚙️ Administração
+        </h1>
+
+
+
+        <div class="card">
+
+
+            <h2>
+                Evento atual
+            </h2>
+
+
+            <select id="eventoSelect">
+
+                <option>
+                    Carregando eventos...
+                </option>
+
+            </select>
+
+
+            <button class="btn-primary" onclick="novoEvento()">
+
+                + Novo evento
+
+            </button>
+
+            <button class="btn-red" onclick="excluirEvento()">
+
+                🗑 Excluir evento
+
+            </button>
+
+
+        </div>
+
+
+
+
+        <div class="card">
+
+
+            <h2>
+                Mesas
+            </h2>
+
+
+            <div id="listaMesas">
+
+                Carregando...
+
+            </div>
+
+
+            <button class="btn-green" onclick="novaMesa()">
+
+                + Nova mesa
+
+            </button>
+
+
+        </div>
+
+
+
+
+
+        <div class="card form-hidden" id="formMesa">
+
+
+            <h2 id="tituloFormularioMesa">
+
+                Nova mesa
+
+            </h2>
+
+
+            <input id="mesaCodigo" placeholder="Código (ex: MAT)">
+
+
+            <input id="mesaDescricao" placeholder="Descrição">
+
+
+            <input id="mesaProfessor" placeholder="Professor">
+
+
+            <input id="mesaPrefixo" placeholder="Prefixo">
+
+
+            <label>
+
+                Cor da ficha
+
+            </label>
+
+
+            <input type="color" id="mesaCor" value="#2563EB">
+
+
+            <input type="number" id="mesaNumero" placeholder="Número atual" value="0">
+
+
+            <select id="mesaAtiva">
+
+                <option value="true">
+                    Ativa
+                </option>
+
+                <option value="false">
+                    Inativa
+                </option>
+
+            </select>
+
+
+            <div class="grid">
+
+
+                <button class="btn-primary" onclick="salvarMesa()">
+
+                    Salvar
+
+                </button>
+
+
+                <button class="btn-gray" onclick="fecharFormulario()">
+
+                    Cancelar
+
+                </button>
+
+
+            </div>
+
+
+        </div>
+
+
+
+
+        <div class="card form-hidden" id="formEvento">
+
+
+            <h2>
+
+                Novo evento
+
+            </h2>
+
+
+            <input id="eventoNome" placeholder="Nome do evento">
+
+
+            <input type="date" id="eventoData">
+
+
+            <input id="eventoPeriodo" placeholder="Período (Manhã/Tarde)">
+
+
+            <div class="grid">
+
+
+                <button class="btn-green" onclick="salvarEvento()">
+
+                    Salvar
+
+                </button>
+
+
+                <button class="btn-gray" onclick="fecharEvento()">
+
+                    Cancelar
+
+                </button>
+
+
+            </div>
+
+
+        </div>
+
+
+
+    </div>
+
+
+    <script>
+
+        // =====================================
+        // SUPABASE
+        // =====================================
+
+
+
+        // =====================================
+        // ESTADO
+        // =====================================
+
+        let eventoAtual = null;
+
+        let mesaEditando = null;
+
+
+        // =====================================
+        // ELEMENTOS
+        // =====================================
+
+        const eventoSelect =
+            document.getElementById("eventoSelect");
+
+        const listaMesas =
+            document.getElementById("listaMesas");
+
+
+
+        // =====================================
+        // INICIAR
+        // =====================================
+
+        window.onload = async () => {
+
+            await carregarEventos();
+
+        };
+
+
+
+        // =====================================
+        // EVENTOS
+        // =====================================
+
+
+        async function carregarEventos() {
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("events")
+
+                    .select("*")
+
+                    .order(
+                        "created_at",
+                        {
+                            ascending: false
+                        }
+                    );
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+            console.log("EVENTOS NO BANCO:", data);
+
+
+
+            eventoSelect.innerHTML = "";
+
+
+
+            data.forEach(evento => {
+
+
+                const option =
+                    document.createElement("option");
+
+
+                option.value =
+                    evento.id;
+
+
+                option.textContent =
+                    `${evento.name} - ${evento.period}`;
+
+
+
+                eventoSelect.appendChild(option);
+
+
+
+            });
+
+
+
+            if (data.length) {
+
+
+                eventoAtual =
+                    data[0];
+
+
+                eventoSelect.value =
+                    eventoAtual.id;
+
+
+                carregarMesas();
+
+
+            }
+
+
+        }
+
+
+
+        eventoSelect.onchange = async () => {
+
+
+            const id =
+                eventoSelect.value;
+
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("events")
+
+                    .select("*")
+
+                    .eq(
+                        "id",
+                        id
+                    )
+
+                    .single();
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            eventoAtual = data;
+
+
+            carregarMesas();
+
+
+        };
+
+        async function excluirEvento() {
+
+    console.log("EXCLUINDO EVENTO:", eventoAtual);
+
+
+    if (!eventoAtual) {
+        alert("Nenhum evento selecionado");
+        return;
+    }
+
+
+    if (!confirm(
+        "Excluir este evento definitivamente?"
+    )) {
+        return;
+    }
+
+
+    // apagar chamadas
+    let r1 = await supabaseClient
+        .from("calls")
+        .delete()
+        .eq(
+            "event_id",
+            eventoAtual.id
+        );
+
+
+    console.log("CALLS:", r1);
+
+
+
+    // apagar mesas
+    let r2 = await supabaseClient
+        .from("event_desks")
+        .delete()
+        .eq(
+            "event_id",
+            eventoAtual.id
+        );
+
+
+    console.log("MESAS:", r2);
+
+
+
+    // apagar evento
+    let r3 = await supabaseClient
+        .from("events")
+        .delete()
+        .eq(
+            "id",
+            eventoAtual.id
+        );
+
+
+    console.log("EVENTO:", r3);
+
+
+
+    if(r3.error){
+
+        alert(
+            r3.error.message
+        );
+
+        return;
+
+    }
+
+
+    alert("Evento excluído");
+
+
+    eventoAtual = null;
+
+
+    await carregarEventos();
+
+
+}
+
+        // =====================================
+        // MESAS
+        // =====================================
+
+
+        async function carregarMesas() {
+
+
+            if (!eventoAtual)
+                return;
+
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("event_desks")
+
+                    .select("*")
+
+                    .eq(
+                        "event_id",
+                        eventoAtual.id
+                    )
+
+                    .order(
+                        "code"
+                    );
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            renderMesas(data);
+
+
+        }
+
+
+
+        // =====================================
+        // RENDER MESAS
+        // =====================================
+
+
+        function renderMesas(mesas) {
+
+
+            listaMesas.innerHTML = "";
+
+
+
+            if (!mesas.length) {
+
+                listaMesas.innerHTML =
+                    "Nenhuma mesa cadastrada";
+
+                return;
+
+            }
+
+
+
+            mesas.forEach(mesa => {
+
+
+                const div =
+                    document.createElement("div");
+
+
+
+                div.className =
+                    "mesa-card";
+
+
+
+                div.style.borderLeftColor =
+                    mesa.color || "#2563EB";
+
+
+
+                div.innerHTML = `
+
+
+        <div class="mesa-top">
+
+
+            <div class="codigo">
+
+                ${mesa.code}
+
+            </div>
+
+
+            <div class="badge">
+
+                ${mesa.active ? "ATIVA" : "INATIVA"}
+
+            </div>
+
+
+        </div>
+
+
+
+        <div class="info">
+
+            ${mesa.description}
+
+        </div>
+
+
+
+        <div class="info">
+
+            👨‍🏫 ${mesa.teacher}
+
+        </div>
+
+
+
+        <div class="senha-box">
+
+            Senha atual:
+            <b>${mesa.current_number}</b>
+
+        </div>
+
+
+
+       <div class="acoes">
+
+
+    <button
+    class="btn-orange"
+    onclick="zerarSenha(${mesa.id})"
+    >
+    Zerar
+    </button>
+
+
+    <button
+    class="btn-primary"
+    onclick="editarMesa(${mesa.id})"
+    >
+    Editar
+    </button>
+
+
+    <button
+    class="btn-red"
+    onclick="excluirMesa(${mesa.id})"
+    >
+    Excluir
+    </button>
+
+
+</div>
+
+
+
+        `;
+
+
+
+                listaMesas.appendChild(div);
+
+
+
+            });
+
+
+
+        }
+        async function excluirMesa(id) {
+
+            if (!confirm("Excluir esta mesa definitivamente?"))
+                return;
+
+
+            const { error } =
+                await supabaseClient
+                    .from("event_desks")
+                    .delete()
+                    .eq("id", id);
+
+
+            if (error) {
+
+                console.log(error);
+
+                alert(error.message);
+
+                return;
+
+            }
+
+
+            await carregarMesas();
+
+        }
+
+        // =====================================
+        // NOVA MESA
+        // =====================================
+
+        function novaMesa() {
+
+
+            mesaEditando = null;
+
+
+            tituloFormularioMesa.innerText =
+                "Nova mesa";
+
+
+            mesaCodigo.value = "";
+            mesaDescricao.value = "";
+            mesaProfessor.value = "";
+            mesaPrefixo.value = "";
+            mesaCor.value = "#2563EB";
+            mesaNumero.value = 0;
+            mesaAtiva.value = "true";
+
+
+            formMesa.classList.remove(
+                "form-hidden"
+            );
+
+
+        }
+
+
+
+        // =====================================
+        // EDITAR MESA
+        // =====================================
+
+        async function editarMesa(id) {
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("event_desks")
+
+                    .select("*")
+
+                    .eq(
+                        "id",
+                        id
+                    )
+
+                    .single();
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            mesaEditando = id;
+
+
+
+            tituloFormularioMesa.innerText =
+                "Editar mesa";
+
+
+
+            mesaCodigo.value =
+                data.code;
+
+
+
+            mesaDescricao.value =
+                data.description;
+
+
+
+            mesaProfessor.value =
+                data.teacher;
+
+
+
+            mesaPrefixo.value =
+                data.prefix;
+
+
+
+            mesaCor.value =
+                data.color || "#2563EB";
+
+
+
+            mesaNumero.value =
+                data.current_number;
+
+
+
+            mesaAtiva.value =
+                String(data.active);
+
+
+
+            formMesa.classList.remove(
+                "form-hidden"
+            );
+
+
+
+            window.scrollTo({
+
+                top:
+                    document.body.scrollHeight,
+
+                behavior: "smooth"
+
+            });
+
+
+
+        }
+
+
+
+        // =====================================
+        // SALVAR MESA
+        // =====================================
+
+        async function salvarMesa() {
+
+
+
+            if (!eventoAtual) {
+
+                alert(
+                    "Selecione um evento"
+                );
+
+                return;
+
+            }
+
+
+
+            const dados = {
+
+
+                event_id:
+                    eventoAtual.id,
+
+
+                code:
+                    mesaCodigo.value.trim(),
+
+
+                description:
+                    mesaDescricao.value.trim(),
+
+
+                teacher:
+                    mesaProfessor.value.trim(),
+
+
+                prefix:
+                    mesaPrefixo.value.trim(),
+
+
+                color:
+                    mesaCor.value,
+
+
+                current_number:
+                    Number(
+                        mesaNumero.value
+                    ),
+
+
+                active:
+                    mesaAtiva.value === "true"
+
+
+            };
+
+
+
+            let resultado;
+
+
+
+            if (mesaEditando) {
+
+
+
+                resultado =
+                    await supabaseClient
+
+                        .from("event_desks")
+
+                        .update(dados)
+
+                        .eq(
+                            "id",
+                            mesaEditando
+                        );
+
+
+
+            } else {
+
+
+                resultado =
+                    await supabaseClient
+
+                        .from("event_desks")
+
+                        .insert(dados);
+
+
+            }
+
+
+
+            if (resultado.error) {
+
+
+                console.log(
+                    resultado.error
+                );
+
+
+                alert(
+                    resultado.error.message
+                );
+
+
+                return;
+
+
+            }
+
+
+
+            fecharFormulario();
+
+
+            carregarMesas();
+
+
+
+        }
+
+
+
+        // =====================================
+        // FECHAR FORMULÁRIO
+        // =====================================
+
+        function fecharFormulario() {
+
+
+            formMesa.classList.add(
+                "form-hidden"
+            );
+
+
+            mesaEditando = null;
+
+
+        }
+
+
+
+        // =====================================
+        // ZERAR SENHA
+        // =====================================
+
+        async function zerarSenha(id) {
+
+
+
+            if (
+                !confirm(
+                    "Zerar senha desta mesa?"
+                )
+            )
+                return;
+
+
+
+            const { error } =
+                await supabaseClient
+
+                    .from("event_desks")
+
+                    .update({
+
+                        current_number: 0
+
+                    })
+
+                    .eq(
+                        "id",
+                        id
+                    );
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            carregarMesas();
+
+
+        }
+
+
+
+        // =====================================
+        // AJUSTE RÁPIDO DE NÚMERO
+        // =====================================
+
+        async function alterarNumero(id, valor) {
+
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("event_desks")
+
+                    .select(
+                        "current_number"
+                    )
+
+                    .eq(
+                        "id",
+                        id
+                    )
+
+                    .single();
+
+
+
+            if (error)
+                return;
+
+
+
+            let novo =
+                Number(data.current_number)
+                +
+                valor;
+
+
+
+            if (novo < 0)
+                novo = 0;
+
+
+
+            await supabaseClient
+
+                .from("event_desks")
+
+                .update({
+
+                    current_number: novo
+
+                })
+
+                .eq(
+                    "id",
+                    id
+                );
+
+
+
+            carregarMesas();
+
+
+        }
+
+        // =====================================
+        // NOVO EVENTO
+        // =====================================
+
+        function novoEvento() {
+
+
+            formEvento.classList.remove(
+                "form-hidden"
+            );
+
+
+            eventoNome.value = "";
+            eventoData.value = "";
+            eventoPeriodo.value = "";
+
+
+
+            window.scrollTo({
+
+                top:
+                    document.body.scrollHeight,
+
+                behavior: "smooth"
+
+            });
+
+
+        }
+
+
+
+        // =====================================
+        // SALVAR EVENTO
+        // =====================================
+
+        async function salvarEvento() {
+
+
+
+            const dados = {
+
+
+                name:
+                    eventoNome.value.trim(),
+
+
+                event_date:
+                    eventoData.value,
+
+
+                period:
+                    eventoPeriodo.value.trim(),
+
+
+                status:
+                    "active"
+
+
+            };
+
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("events")
+
+                    .insert(dados)
+
+                    .select()
+                    .single();
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                alert(
+                    error.message
+                );
+
+                return;
+
+            }
+
+
+
+            fecharEvento();
+
+
+
+            await carregarEventos();
+
+
+
+            eventoSelect.value =
+                data.id;
+
+
+
+            eventoAtual =
+                data;
+
+
+
+            carregarMesas();
+
+
+
+        }
+
+
+
+        // =====================================
+        // FECHAR EVENTO
+        // =====================================
+
+        function fecharEvento() {
+
+
+            formEvento.classList.add(
+                "form-hidden"
+            );
+
+
+        }
+
+
+
+        // =====================================
+        // FINAL
+        // =====================================
+
+    </script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Painel Professor</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./config.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            background: #0f172a;
+
+            min-height: 100vh;
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            padding: 20px;
+
+            color: white;
+
+        }
+
+
+        .container {
+
+            width: 100%;
+
+            max-width: 500px;
+
+            background: #111827;
+
+            border-radius: 30px;
+
+            padding: 30px;
+
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, .4);
+
+        }
+
+
+        .login {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 15px;
+
+        }
+
+
+        select {
+
+            padding: 16px;
+
+            border: none;
+
+            border-radius: 14px;
+
+            background: #1f2937;
+
+            color: white;
+
+            font-size: 16px;
+
+        }
+
+
+        button {
+
+            border: none;
+
+            border-radius: 16px;
+
+            padding: 18px;
+
+            font-size: 18px;
+
+            font-weight: 700;
+
+            color: white;
+
+            cursor: pointer;
+
+        }
+
+
+        button:disabled {
+
+            opacity: .6;
+
+        }
+
+
+        .entrar {
+
+            background: #3b82f6;
+
+        }
+
+
+        .painel {
+
+            display: none;
+
+        }
+
+
+        .area {
+
+            font-size: 24px;
+
+            font-weight: 700;
+
+        }
+
+
+        .professor {
+
+            margin-top: 5px;
+
+            opacity: .75;
+
+        }
+
+
+        .senha {
+
+            font-size: 90px;
+
+            text-align: center;
+
+            font-weight: 800;
+
+            margin: 30px 0;
+
+        }
+
+
+        .timer {
+
+            text-align: center;
+
+            font-size: 42px;
+
+            margin-bottom: 30px;
+
+        }
+
+
+        .botoes {
+
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 15px;
+
+        }
+
+
+        .proxima {
+
+            background: #22c55e;
+
+        }
+
+
+        .rechamar {
+
+            background: #3b82f6;
+
+        }
+
+
+        .anterior {
+
+            background: #f59e0b;
+
+        }
+
+
+        .finalizar {
+
+            background: #ef4444;
+
+        }
+
+
+        .sair {
+
+            width: 100%;
+
+            margin-top: 20px;
+
+            background: #334155;
+
+        }
+
+
+        .loading {
+
+            position: fixed;
+
+            inset: 0;
+
+            background: #0f172a;
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            z-index: 9999;
+
+            font-size: 24px;
+
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <div class="loading" id="loading">
+
+        Carregando...
+
+    </div>
+
+
+    <div class="container">
+
+
+        <div class="login" id="login">
+
+
+            <h1>
+
+                Selecione o evento
+
+            </h1>
+
+
+            <select id="eventoSelect">
+
+                <option>
+
+                    Carregando eventos...
+
+                </option>
+
+            </select>
+
+
+            <select id="mesaSelect" disabled>
+
+                <option>
+
+                    Selecione o evento primeiro
+
+                </option>
+
+            </select>
+
+
+            <button class="entrar" id="btnEntrar" onclick="entrar()">
+
+                Entrar
+
+            </button>
+
+
+        </div>
+
+
+
+        <div class="painel" id="painel">
+
+
+            <div class="area" id="area">
+
+                Área
+
+            </div>
+
+
+            <div class="professor" id="professor">
+
+                Professor
+
+            </div>
+
+
+            <div class="senha" id="senha">
+
+                Sincronizando...
+
+            </div>
+
+
+            <div class="timer" id="timer">
+
+                00:00
+
+            </div>
+
+
+            <div class="botoes">
+
+
+                <button class="proxima" id="btnProxima" onclick="proximaSenha()">
+
+                    Próxima
+
+                </button>
+
+
+                <button class="rechamar" id="btnRechamar" onclick="rechamar()">
+
+                    Rechamar
+
+                </button>
+
+
+                <button class="anterior" id="btnAnterior" onclick="anteriorSenha()">
+
+                    Anterior
+
+                </button>
+
+
+                <button class="finalizar" onclick="finalizar()">
+
+                    Finalizar
+
+                </button>
+
+
+            </div>
+
+
+            <button class="sair" onclick="sair()">
+
+                Sair
+
+            </button>
+
+
+        </div>
+
+
+    </div>
+
+    <script>
+
+        let configuracao = null;
+
+        let senhaAtual = "---";
+
+        let callAtualId = null;
+
+        let timerInterval = null;
+
+        let inicioAtendimento = null;
+
+
+        // ====================================
+        // BLOQUEAR
+        // ====================================
+
+        function travarTudo(valor) {
+
+            document
+                .querySelectorAll("button")
+                .forEach(btn => {
+
+                    btn.disabled = valor;
+
+                });
+
+        }
+
+
+        // ====================================
+        // LOADING BOTÃO
+        // ====================================
+
+        async function loadingBtn(btn, callback) {
+
+            const texto = btn.innerText;
+
+            travarTudo(true);
+
+            btn.innerText = "Carregando...";
+
+
+            try {
+
+                await callback();
+
+            }
+
+            finally {
+
+                travarTudo(false);
+
+                btn.innerText = texto;
+
+            }
+
+        }
+
+
+        // ====================================
+        // TIMER
+        // ====================================
+
+        function iniciarTimer() {
+
+            inicioAtendimento = Date.now();
+
+            clearInterval(timerInterval);
+
+
+            timerInterval = setInterval(() => {
+
+
+                const diff =
+                    Date.now() - inicioAtendimento;
+
+
+                const min =
+                    String(
+                        Math.floor(diff / 60000)
+                    ).padStart(2, "0");
+
+
+                const seg =
+                    String(
+                        Math.floor((diff % 60000) / 1000)
+                    ).padStart(2, "0");
+
+
+                timer.innerText =
+                    `${min}:${seg}`;
+
+
+            }, 1000);
+
+
+        }
+
+
+        function resetTimer() {
+
+            clearInterval(timerInterval);
+
+            timer.innerText = "00:00";
+
+        }
+
+
+
+        // ====================================
+        // CARREGAR EVENTOS
+        // ====================================
+
+
+        async function carregarEventos() {
+
+
+            const { data, error } = await supabaseClient
+
+                .from("events")
+
+                .select("*")
+
+                .order("created_at");
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            let html = `
+
+    <option value="">
+
+    Selecione
+
+    </option>
+
+    `;
+
+
+            data.forEach(evento => {
+
+
+                html += `
+
+        <option value="${evento.id}">
+
+        ${evento.name}
+
+        </option>
+
+        `;
+
+
+            });
+
+
+            eventoSelect.innerHTML = html;
+
+
+            loading.style.display = "none";
+
+
+        }
+
+
+
+        // ====================================
+        // EVENTO ALTERADO
+        // ====================================
+
+
+        eventoSelect.onchange = async () => {
+
+
+            const eventId =
+                eventoSelect.value;
+
+
+            mesaSelect.disabled = true;
+
+
+            if (!eventId) {
+
+                mesaSelect.innerHTML =
+                    `
+        <option>
+        Selecione o evento primeiro
+        </option>
+        `;
+
+                return;
+
+            }
+
+
+
+            const { data, error } = await supabaseClient
+
+                .from("event_desks")
+                .select("*")
+                .eq("event_id", eventId)
+                .eq("active", true)
+                .order("code");
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            let html = `
+
+    <option value="">
+
+    Selecione
+
+    </option>
+
+    `;
+
+
+
+            data.forEach(desk => {
+
+
+                html += `
+
+        <option value="${desk.id}">
+
+     ${desk.code} • ${desk.description} • ${desk.teacher}
+
+        </option>
+
+        `;
+
+
+            });
+
+
+
+            mesaSelect.innerHTML = html;
+
+            mesaSelect.disabled = false;
+
+
+        };
+
+
+
+        // iniciar
+
+        carregarEventos();
+
+
+
+        // ====================================
+        // ENTRAR
+        // ====================================
+
+
+        async function entrar() {
+
+
+            await loadingBtn(btnEntrar, async () => {
+
+
+                const eventId =
+                    eventoSelect.value;
+
+
+                const deskId =
+                    mesaSelect.value;
+
+
+
+                if (!eventId || !deskId)
+                    return;
+
+
+
+                const { data, error } = await supabaseClient
+
+                    .from("event_desks")
+
+                    .select("*")
+
+                    .eq("id", deskId)
+
+                    .single();
+
+
+
+                if (error) {
+
+                    console.log(error);
+
+                    return;
+
+                }
+
+
+
+                configuracao = {
+
+                    eventId: eventId,
+
+                    deskId: deskId,
+
+                    area: data.description,
+
+                    mesa: data.code,
+
+                    professor: data.teacher,
+
+                    cor: data.color,
+
+                    prefixo: data.prefix
+
+                };
+
+
+
+                localStorage.setItem(
+
+                    "configProfessor",
+
+                    JSON.stringify(configuracao)
+
+                );
+
+
+
+                iniciarPainel();
+
+
+            });
+
+
+        }
+
+
+
+        // ====================================
+        // INICIAR PAINEL
+        // ====================================
+
+
+        async function iniciarPainel() {
+
+
+            const salva =
+                localStorage.getItem(
+                    "configProfessor"
+                );
+
+
+
+            if (!salva)
+                return;
+
+
+
+            configuracao =
+                JSON.parse(salva);
+
+
+
+            login.style.display = "none";
+
+            painel.style.display = "block";
+
+
+
+            area.innerText =
+                configuracao.area;
+
+
+
+            professor.innerText =
+                `${configuracao.professor} • ${configuracao.mesa}`;
+
+
+
+            document.body.style.background =
+                configuracao.cor;
+
+
+
+            await sincronizarSenha();
+
+
+        }
+
+
+
+        // ====================================
+        // SENHA ATUAL
+        // ====================================
+
+
+        async function sincronizarSenha() {
+
+
+            senha.innerText =
+                "Sincronizando...";
+
+
+            const { data, error } = await supabaseClient
+
+                .rpc(
+                    "get_current_password",
+                    {
+                        p_desk_id: configuracao.deskId
+                    }
+                );
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                senha.innerText = "---";
+
+                return;
+
+            }
+
+
+
+            senhaAtual =
+                data.password || "---";
+
+
+            senha.innerText =
+                senhaAtual;
+
+
+        }
+
+
+
+
+        // ====================================
+        // SAIR
+        // ====================================
+
+
+        function sair() {
+
+
+            localStorage.removeItem(
+                "configProfessor"
+            );
+
+
+            location.reload();
+
+
+        }
+        // ====================================
+        // PRÓXIMA SENHA
+        // ====================================
+
+        async function proximaSenha() {
+
+
+            await loadingBtn(btnProxima, async () => {
+
+
+                const { data, error } = await supabaseClient
+
+                    .rpc(
+                        "next_password",
+                        {
+                            p_desk_id: configuracao.deskId
+                        }
+                    );
+
+
+
+                if (error) {
+
+                    console.log(error);
+
+                    return;
+
+                }
+
+
+
+                if (data) {
+
+
+                    senhaAtual =
+                        data.password;
+
+
+
+                    callAtualId =
+                        data.call_id;
+
+
+
+                    senha.innerText =
+                        senhaAtual;
+
+
+
+                    iniciarTimer();
+
+
+                }
+
+
+            });
+
+
+        }
+
+
+
+        // ====================================
+        // RECHAMAR
+        // ====================================
+
+        async function rechamar() {
+
+
+            if (!callAtualId) {
+
+                return;
+
+            }
+
+
+
+            await loadingBtn(btnRechamar, async () => {
+
+
+                const { data, error } = await supabaseClient
+
+                    .rpc(
+                        "recall_password",
+                        {
+                            p_call_id: callAtualId
+                        }
+                    );
+
+
+
+                if (error) {
+
+                    console.log(error);
+
+                    return;
+
+                }
+
+
+
+                if (data) {
+
+
+                    callAtualId =
+                        data.call_id;
+
+
+
+                    senhaAtual =
+                        data.password;
+
+
+
+                    senha.innerText =
+                        senhaAtual;
+
+
+                }
+
+
+
+            });
+
+
+        }
+
+
+
+        // ====================================
+        // ANTERIOR
+        // ====================================
+
+        async function anteriorSenha() {
+
+
+            await loadingBtn(btnAnterior, async () => {
+
+
+                const { data, error } = await supabaseClient
+
+                    .rpc(
+                        "previous_password",
+                        {
+                            p_desk_id: configuracao.deskId
+                        }
+                    );
+
+
+
+                if (error) {
+
+                    console.log(error);
+
+                    return;
+
+                }
+
+
+
+                if (data) {
+
+
+                    senhaAtual =
+                        data.password;
+
+
+
+                    callAtualId =
+                        data.call_id;
+
+
+
+                    senha.innerText =
+                        senhaAtual;
+
+
+
+                    iniciarTimer();
+
+
+                }
+
+
+
+            });
+
+
+        }
+
+
+
+        // ====================================
+        // FINALIZAR
+        // ====================================
+
+        function finalizar() {
+
+            resetTimer();
+
+        }
+
+
+
+        // ====================================
+        // RECUPERAR SESSÃO
+        // ====================================
+
+
+        window.onload = () => {
+
+
+            const salva =
+                localStorage.getItem(
+                    "configProfessor"
+                );
+
+
+
+            if (salva) {
+
+                configuracao =
+                    JSON.parse(salva);
+
+
+                iniciarPainel();
+
+            }
+
+
+
+        };
+
+
+
+    </script>
+
+</body>
+
+</html>

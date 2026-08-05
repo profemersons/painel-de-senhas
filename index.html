@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Painel de Senhas</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./config.js"></script>
+
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            height: 100vh;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            overflow: hidden;
+
+            padding-bottom: 10px;
+
+            background: #0f172a;
+
+            color: white;
+
+            transition: background .4s ease;
+
+        }
+
+        #ativarSom {
+
+            position: fixed;
+
+            top: 20px;
+            right: 20px;
+
+            z-index: 999999;
+
+            border: none;
+
+            padding: 14px 18px;
+
+            border-radius: 14px;
+
+            background: #22c55e;
+
+            color: white;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+        }
+
+        .topo {
+
+            padding: 18px 30px;
+
+            display: flex;
+
+            justify-content: space-between;
+            align-items: center;
+
+        }
+
+        .logo {
+
+            font-size: 22px;
+            font-weight: 700;
+
+        }
+
+        .hora {
+
+            font-size: 28px;
+            font-weight: 300;
+
+        }
+
+        .centro {
+
+            flex: 1;
+
+            display: flex;
+
+            flex-direction: column;
+
+            justify-content: center;
+            align-items: center;
+
+            text-align: center;
+
+            padding: 20px;
+
+        }
+
+        .area {
+
+            font-size: 42px;
+            font-weight: 600;
+
+            margin-bottom: 10px;
+
+        }
+
+        .senha {
+
+            font-size: 150px;
+            font-weight: 800;
+
+            line-height: 1;
+
+            margin-bottom: 20px;
+
+        }
+
+        .mesa {
+
+            font-size: 40px;
+            font-weight: 300;
+
+            margin-bottom: 10px;
+
+        }
+
+        .professor {
+
+            font-size: 24px;
+
+            opacity: .9;
+
+        }
+
+        .rodape {
+
+            padding: 10px 20px 15px;
+
+        }
+
+        .ultimas-title {
+
+            margin-bottom: 15px;
+
+            opacity: .8;
+
+        }
+
+        .ultimas {
+
+            display: flex;
+
+            gap: 15px;
+
+            overflow: hidden;
+
+        }
+
+        .ultimas {
+            display: flex;
+            gap: 15px;
+            overflow: hidden;
+            flex-direction: row;
+        }
+
+        .card {
+
+            min-width: 190px;
+
+            padding: 15px;
+
+            border-radius: 20px;
+
+            color: white;
+
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+
+        }
+
+        .card-senha {
+
+            font-size: 30px;
+
+            font-weight: 800;
+
+            white-space: nowrap;
+
+        }
+
+        .card-area {
+
+            margin-top: 5px;
+
+            font-size: 14px;
+
+        }
+
+        .card-prof {
+
+            margin-top: 8px;
+
+            font-size: 13px;
+
+            opacity: .85;
+
+        }
+
+        .loading {
+
+            position: fixed;
+
+            inset: 0;
+
+            background: #0f172a;
+
+            display: flex;
+
+            justify-content: center;
+            align-items: center;
+
+            z-index: 9999;
+
+            font-size: 24px;
+
+        }
+    </style>
+
+</head>
+
+<body>
+    <div id="eventoOverlay" style="
+position:fixed;
+inset:0;
+background:#0f172a;
+display:none;
+justify-content:center;
+align-items:center;
+z-index:99999;
+">
+
+        <div style="
+    width:420px;
+    max-width:90%;
+    background:#111827;
+    border-radius:24px;
+    padding:30px;
+    ">
+
+            <h2 style="margin-bottom:20px;">
+                Selecione o evento
+            </h2>
+
+            <select id="eventoSelect" style="
+        width:100%;
+        padding:16px;
+        border-radius:14px;
+        margin-bottom:20px;
+        ">
+            </select>
+
+            <button id="btnEntrarEvento" style="
+            width:100%;
+            padding:16px;
+            border:none;
+            border-radius:14px;
+            background:#2563EB;
+            color:white;
+            font-weight:700;
+            ">
+                Entrar
+            </button>
+
+        </div>
+
+    </div>
+
+    <button id="ativarSom">
+
+        🔊 Ativar som
+
+    </button>
+
+    <div class="loading" id="loading">
+
+        Carregando painel...
+
+    </div>
+
+    <div class="topo">
+
+        <div class="logo" id="logo">
+            REUNIÃO DE RESPONSÁVEIS
+        </div>
+
+        <div class="hora" id="hora">
+
+            00:00
+
+        </div>
+
+    </div>
+
+    <div class="centro">
+
+        <div class="area" id="area">
+
+            AGUARDANDO CHAMADA
+
+        </div>
+
+        <div class="senha" id="senha">
+
+            ---
+
+        </div>
+
+        <div class="mesa" id="mesa">
+
+            ---
+
+        </div>
+
+        <div class="professor" id="professor">
+
+            ---
+
+        </div>
+
+    </div>
+
+    <div class="rodape">
+
+        <div class="ultimas-title">
+
+            Últimas chamadas
+
+        </div>
+
+        <div class="ultimas" id="ultimas"></div>
+
+    </div>
+
+    <script>
+
+        let EVENT_ID =
+            localStorage.getItem("eventoPainel");
+
+        // =====================================
+        // AUDIO
+        // =====================================
+
+        const ding =
+            new Audio("./sounds/ding.mp3");
+
+        ding.preload = "auto";
+        ding.volume = 1;
+
+        let audioLiberado = false;
+
+
+        ativarSom.onclick = async () => {
+
+            try {
+
+                await ding.play();
+
+                ding.pause();
+
+                ding.currentTime = 0;
+
+                audioLiberado = true;
+
+                ativarSom.style.display = "none";
+
+            } catch (err) {
+
+                alert(
+                    "Clique novamente para ativar o som"
+                );
+
+            }
+
+        };
+
+
+        // =====================================
+        // ESTADO
+        // =====================================
+
+        let filaChamadas = [];
+
+        let exibindo = false;
+
+        let eventosProcessados = new Set();
+
+
+        // =====================================
+        // RELÓGIO
+        // =====================================
+
+        function atualizarHora() {
+
+            hora.innerText =
+                new Date().toLocaleTimeString(
+                    "pt-BR",
+                    {
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    }
+                );
+
+        }
+
+
+        setInterval(
+            atualizarHora,
+            1000
+        );
+
+
+        atualizarHora();
+
+
+        // =====================================
+        // BUSCAR CHAMADA
+        // =====================================
+
+        async function buscarChamada(id) {
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("calls")
+
+                    .select(`
+      
+      id,
+      password,
+      created_at,
+
+      event_desks(
+        code,
+        description,
+        teacher,
+        color
+
+      )
+
+    `)
+
+                    .eq("id", id)
+
+                    .single();
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return null;
+
+            }
+
+
+            return data;
+
+
+        }
+
+
+        // =====================================
+        // MOSTRAR CHAMADA
+        // =====================================
+
+        async function mostrarChamada(chamada) {
+
+
+            senha.innerText =
+                chamada.password;
+
+
+            area.innerText =
+                chamada.event_desks.description;
+
+
+            mesa.innerText =
+                chamada.event_desks.code;
+
+
+            professor.innerText =
+                chamada.event_desks.teacher;
+
+
+            document.body.style.background =
+                chamada.event_desks.color;
+
+
+
+            if (audioLiberado) {
+
+                ding.pause();
+
+                ding.currentTime = 0;
+
+
+                try {
+
+                    await ding.play();
+
+                } catch (e) { }
+
+
+            }
+
+
+        }
+
+
+        // =====================================
+        // FILA
+        // =====================================
+
+        async function processarFila() {
+
+
+            if (exibindo)
+                return;
+
+
+            if (filaChamadas.length === 0)
+                return;
+
+
+
+            exibindo = true;
+
+
+            const chamada =
+                filaChamadas.shift();
+
+
+
+            await mostrarChamada(chamada);
+
+
+
+            await new Promise(resolve => {
+
+                setTimeout(
+                    resolve,
+                    3500
+                );
+
+            });
+
+
+
+            exibindo = false;
+
+
+            processarFila();
+
+
+        }
+        // =====================================
+        // ÚLTIMAS CHAMADAS
+        // =====================================
+
+        async function carregarUltimas() {
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("calls")
+
+                    .select(`
+
+    id,
+    password,
+    created_at,
+
+    event_desks(
+        code,
+        description,
+        teacher,
+        color
+    )
+
+`)
+                    .eq("event_id", EVENT_ID)
+                    .order(
+                        "created_at",
+                        {
+                            ascending: false
+                        }
+                    )
+
+                    .limit(6);
+
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+            eventosProcessados.clear();
+
+            data.forEach(item => {
+                eventosProcessados.add(item.id);
+            });
+
+            let html = "";
+
+            data.forEach(item => {
+
+                html += `
+
+    <div
+      class="card"
+      style="
+      background:${item.event_desks.color}
+      "
+    >
+
+      <div class="card-senha">
+        ${item.password}
+      </div>
+
+      <div class="card-area">
+        ${item.event_desks.description}
+      </div>
+
+      <div class="card-prof">
+        ${item.event_desks.teacher}
+      </div>
+
+    </div>
+
+    `;
+
+            });
+
+            ultimas.innerHTML = html;
+
+        }
+
+
+
+        // =====================================
+        // VERIFICAR ESTADO ATUAL
+        // =====================================
+
+        async function carregarPainelAtual() {
+
+
+            const { data, error } =
+                await supabaseClient
+
+                    .from("panel_state")
+                    .select("call_id")
+                    .eq("event_id", EVENT_ID)
+                    .single();
+
+
+            if (error) {
+
+                console.log(error);
+
+                return;
+
+            }
+
+
+
+            if (data && data.call_id) {
+
+
+                const chamada =
+                    await buscarChamada(
+                        data.call_id
+                    );
+
+
+
+                if (chamada) {
+
+                    mostrarChamada(chamada);
+
+                }
+
+
+            }
+
+
+        }
+
+
+
+        // =====================================
+        // NOVA CHAMADA REALTIME
+        // =====================================
+
+        function iniciarRealtime() {
+
+
+            supabaseClient
+
+                .channel("painel-tv")
+
+                .on(
+
+                    "postgres_changes",
+
+                    {
+
+                        event: "UPDATE",
+
+                        schema: "public",
+
+                        table: "panel_state",
+
+                        filter: `event_id=eq.${EVENT_ID}`
+
+                    },
+
+                    async (payload) => {
+
+
+                        const callId =
+                            payload.new.call_id;
+
+
+
+                        if (!callId)
+                            return;
+
+
+
+                        if (
+                            eventosProcessados.has(callId)
+                        )
+                            return;
+
+
+
+                        eventosProcessados.add(callId);
+
+
+
+                        const chamada =
+                            await buscarChamada(
+                                callId
+                            );
+
+
+
+                        if (chamada) {
+
+
+                            filaChamadas.push(
+                                chamada
+                            );
+
+
+                            await carregarUltimas();
+
+
+                            processarFila();
+
+
+                        }
+
+
+                    }
+
+                )
+
+                .subscribe();
+
+
+
+        }
+
+
+        // =====================================
+        // INICIAR
+        // =====================================
+
+        async function carregarEventos() {
+
+            const { data, error } = await supabaseClient
+                .from("events")
+                .select("id,name,period")
+                .eq("status", "active")
+                .order("event_date");
+
+            if (error) {
+                console.log(error);
+                return;
+            }
+
+            eventoSelect.innerHTML = "";
+
+            data.forEach(evento => {
+
+                eventoSelect.innerHTML += `
+            <option value="${evento.id}">
+                ${evento.name} • ${evento.period}
+            </option>
+        `;
+
+            });
+
+            eventoOverlay.style.display = "flex";
+
+        }
+
+        btnEntrarEvento.onclick = () => {
+
+            EVENT_ID = Number(eventoSelect.value);
+
+            localStorage.setItem(
+                "eventoPainel",
+                EVENT_ID
+            );
+
+            eventoOverlay.style.display = "none";
+
+            iniciar();
+
+        };
+
+        async function iniciar() {
+
+
+            loading.style.display = "none";
+
+
+            await carregarUltimas();
+
+
+            await carregarPainelAtual();
+
+
+            iniciarRealtime();
+
+
+        }
+
+
+
+        if (EVENT_ID) {
+
+            iniciar();
+
+        } else {
+
+            carregarEventos();
+
+        }
+
+        // =====================================
+        // RECUPERAÇÃO DE VISIBILIDADE
+        // =====================================
+
+        document.addEventListener(
+            "visibilitychange",
+            () => {
+
+                if (
+                    document.visibilityState === "visible"
+                ) {
+
+                    carregarPainelAtual();
+
+                }
+
+            }
+        );
+
+        logo.ondblclick = () => {
+
+            if (!confirm("Trocar evento?"))
+                return;
+
+            localStorage.removeItem("eventoPainel");
+
+            location.reload();
+
+        };
+    </script>
+
+</body>
+
+</html>
