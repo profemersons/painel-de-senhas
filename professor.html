@@ -239,6 +239,28 @@
             font-size: 24px;
 
         }
+
+        .zerar {
+            background: #7c3aed;
+        }
+
+        .btn-atendimento {
+            width: 100%;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .btn-iniciar {
+            background: #22c55e;
+        }
+
+        .btn-finalizar {
+            background: #ef4444;
+        }
+
+        .zerar {
+            background: #7c3aed;
+        }
     </style>
 
 </head>
@@ -322,53 +344,42 @@
                 Sincronizando...
 
             </div>
-
-
             <div class="timer" id="timer">
-
                 00:00
-
             </div>
+
+            <button id="btnIniciarAtendimento" onclick="iniciarAtendimento()" class="btn-atendimento btn-iniciar">
+                ▶ Iniciar atendimento
+            </button>
+
+
+            <button class="btn-atendimento btn-finalizar" onclick="finalizar()">
+                ✓ Finalizar atendimento
+            </button>
 
 
             <div class="botoes">
 
-
                 <button class="proxima" id="btnProxima" onclick="proximaSenha()">
-
                     Próxima
-
                 </button>
-
 
                 <button class="rechamar" id="btnRechamar" onclick="rechamar()">
-
                     Rechamar
-
                 </button>
-
 
                 <button class="anterior" id="btnAnterior" onclick="anteriorSenha()">
-
                     Anterior
-
                 </button>
 
-
-                <button class="finalizar" onclick="finalizar()">
-
-                    Finalizar
-
+                <button class="zerar" id="btnZerar" onclick="zerarMinhaSenha()">
+                    🔄 Zerar
                 </button>
-
 
             </div>
 
-
             <button class="sair" onclick="sair()">
-
                 Sair
-
             </button>
 
 
@@ -447,44 +458,89 @@
 
             clearInterval(timerInterval);
 
+            timer.innerText = "00:00";
 
             timerInterval = setInterval(() => {
 
-
                 const diff =
                     Date.now() - inicioAtendimento;
-
 
                 const min =
                     String(
                         Math.floor(diff / 60000)
                     ).padStart(2, "0");
 
-
                 const seg =
                     String(
                         Math.floor((diff % 60000) / 1000)
                     ).padStart(2, "0");
 
-
                 timer.innerText =
                     `${min}:${seg}`;
 
-
             }, 1000);
 
+        }
+        function iniciarAtendimento() {
+
+            if (!senhaAtual || senhaAtual === "---") {
+                return;
+            }
+
+            const botao =
+                document.getElementById("btnIniciarAtendimento");
+
+            if (botao) {
+                botao.disabled = true;
+                botao.innerText = "✓ Atendimento em andamento";
+            }
+
+            iniciarTimer();
 
         }
 
+        function mostrarBotaoAtendimento() {
+
+            const botao =
+                document.getElementById("btnIniciarAtendimento");
+
+            if (botao) {
+
+                botao.disabled = false;
+
+                botao.innerText = "▶ Iniciar atendimento";
+
+            }
+
+        }
 
         function resetTimer() {
 
             clearInterval(timerInterval);
 
+            timerInterval = null;
+
+            inicioAtendimento = null;
+
             timer.innerText = "00:00";
+
+            mostrarBotaoAtendimento();
 
         }
 
+
+        function formatarData(data) {
+
+            if (!data)
+                return "";
+
+            const partes = data.split("-");
+
+            if (partes.length !== 3)
+                return data;
+
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
 
 
         // ====================================
@@ -498,8 +554,7 @@
             const { data, error } = await supabaseClient
 
                 .from("events")
-
-                .select("*")
+                .select("id,name,period,event_date")
 
                 .order("created_at");
 
@@ -530,14 +585,13 @@
 
                 html += `
 
-        <option value="${evento.id}">
+    <option value="${evento.id}">
 
-        ${evento.name}
+        ${evento.name} • ${evento.period} • ${formatarData(evento.event_date)}
 
-        </option>
+    </option>
 
-        `;
-
+`;
 
             });
 
@@ -899,11 +953,8 @@
                     senha.innerText =
                         senhaAtual;
 
-
-
-                    iniciarTimer();
-
-
+                    resetTimer();
+                    mostrarBotaoAtendimento();
                 }
 
 
@@ -920,7 +971,6 @@
 
         async function rechamar() {
 
-
             if (!callAtualId) {
 
                 return;
@@ -928,9 +978,7 @@
             }
 
 
-
             await loadingBtn(btnRechamar, async () => {
-
 
                 const { data, error } = await supabaseClient
 
@@ -942,7 +990,6 @@
                     );
 
 
-
                 if (error) {
 
                     console.log(error);
@@ -952,33 +999,27 @@
                 }
 
 
-
                 if (data) {
-
 
                     callAtualId =
                         data.call_id;
-
 
 
                     senhaAtual =
                         data.password;
 
 
-
                     senha.innerText =
                         senhaAtual;
 
 
+                    resetTimer();
+                    mostrarBotaoAtendimento();
                 }
-
-
 
             });
 
-
         }
-
 
 
         // ====================================
@@ -987,9 +1028,15 @@
 
         async function anteriorSenha() {
 
+            // Não permite voltar abaixo de 0
+            const numeroAtual = Number(senhaAtual);
+
+            if (!isNaN(numeroAtual) && numeroAtual <= 0) {
+                return;
+            }
+
 
             await loadingBtn(btnAnterior, async () => {
-
 
                 const { data, error } = await supabaseClient
 
@@ -1001,7 +1048,6 @@
                     );
 
 
-
                 if (error) {
 
                     console.log(error);
@@ -1011,38 +1057,89 @@
                 }
 
 
-
                 if (data) {
-
 
                     senhaAtual =
                         data.password;
 
+
+                    // Segurança adicional:
+                    // nunca permite exibir número negativo
+                    if (Number(senhaAtual) < 0) {
+
+                        senhaAtual = 0;
+
+                    }
 
 
                     callAtualId =
                         data.call_id;
 
 
-
                     senha.innerText =
                         senhaAtual;
 
-
-
-                    iniciarTimer();
+                    resetTimer();
+                    mostrarBotaoAtendimento();
 
 
                 }
 
+            });
 
+        }
+        async function zerarMinhaSenha() {
+
+            if (!configuracao || !configuracao.deskId) {
+                return;
+            }
+
+            const confirmar = confirm(
+                "Tem certeza que deseja zerar a senha desta mesa?"
+            );
+
+            if (!confirmar) {
+                return;
+            }
+
+            const botao =
+                document.getElementById("btnZerar");
+
+            await loadingBtn(botao, async () => {
+
+                const { error } =
+                    await supabaseClient
+                        .from("event_desks")
+                        .update({
+                            current_number: 0
+                        })
+                        .eq(
+                            "id",
+                            configuracao.deskId
+                        );
+
+                if (error) {
+
+                    console.log(error);
+
+                    alert(
+                        "Não foi possível zerar a senha."
+                    );
+
+                    return;
+                }
+
+                // Limpa o atendimento atual
+                callAtualId = null;
+                senhaAtual = "---";
+
+                resetTimer();
+
+                senha.innerText = "---";
 
             });
 
-
         }
-
-
 
         // ====================================
         // FINALIZAR

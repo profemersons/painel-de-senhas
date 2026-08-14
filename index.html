@@ -142,7 +142,7 @@
 
         .professor {
 
-            font-size: 24px;
+            font-size: 32px;
 
             opacity: .9;
 
@@ -180,17 +180,17 @@
         }
 
         .card {
-
             min-width: 190px;
-
             padding: 15px;
-
             border-radius: 20px;
-
-            color: white;
-
+            color: inherit;
             box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+        }
 
+        .card-senha,
+        .card-area,
+        .card-prof {
+            color: inherit;
         }
 
         .card-senha {
@@ -362,6 +362,48 @@ z-index:99999;
             localStorage.getItem("eventoPainel");
 
         // =====================================
+        // WAKE LOCK - MANTER TELA ATIVA
+        // =====================================
+
+        let wakeLock = null;
+
+        async function manterTelaAtiva() {
+
+            if (!("wakeLock" in navigator)) {
+
+                console.log("Wake Lock não disponível neste navegador.");
+
+                return;
+
+            }
+
+            try {
+
+                wakeLock =
+                    await navigator.wakeLock.request("screen");
+
+                console.log("Wake Lock ativado.");
+
+                wakeLock.addEventListener("release", () => {
+
+                    console.log("Wake Lock liberado.");
+
+                    wakeLock = null;
+
+                });
+
+            } catch (err) {
+
+                console.log(
+                    "Não foi possível ativar o Wake Lock:",
+                    err
+                );
+
+            }
+
+        }
+
+        // =====================================
         // AUDIO
         // =====================================
 
@@ -492,26 +534,43 @@ z-index:99999;
 
         async function mostrarChamada(chamada) {
 
-
             senha.innerText =
                 chamada.password;
-
 
             area.innerText =
                 chamada.event_desks.description;
 
-
             mesa.innerText =
                 chamada.event_desks.code;
-
 
             professor.innerText =
                 chamada.event_desks.teacher;
 
 
-            document.body.style.background =
+            const corFicha =
                 chamada.event_desks.color;
 
+            const corTexto =
+                corTextoContraste(corFicha);
+
+
+            document.body.style.background =
+                corFicha;
+
+            document.body.style.color =
+                corTexto;
+
+            area.style.color =
+                corTexto;
+
+            senha.style.color =
+                corTexto;
+
+            mesa.style.color =
+                corTexto;
+
+            professor.style.color =
+                corTexto;
 
 
             if (audioLiberado) {
@@ -520,16 +579,13 @@ z-index:99999;
 
                 ding.currentTime = 0;
 
-
                 try {
 
                     await ding.play();
 
                 } catch (e) { }
 
-
             }
-
 
         }
 
@@ -580,6 +636,39 @@ z-index:99999;
 
 
         }
+
+        function corTextoContraste(cor) {
+
+            if (!cor) {
+                return "#ffffff";
+            }
+
+            let hex = cor.replace("#", "");
+
+            if (hex.length === 3) {
+                hex = hex
+                    .split("")
+                    .map(c => c + c)
+                    .join("");
+            }
+
+            if (hex.length !== 6) {
+                return "#ffffff";
+            }
+
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+
+            const luminancia =
+                (r * 299 + g * 587 + b * 114) / 1000;
+
+            return luminancia > 160
+                ? "#111827"
+                : "#ffffff";
+        }
+
+
         // =====================================
         // ÚLTIMAS CHAMADAS
         // =====================================
@@ -614,7 +703,7 @@ z-index:99999;
                         }
                     )
 
-                    .limit(6);
+                    .limit(8);
 
 
 
@@ -639,11 +728,12 @@ z-index:99999;
                 html += `
 
     <div
-      class="card"
-      style="
-      background:${item.event_desks.color}
-      "
-    >
+  class="card"
+  style="
+    background:${item.event_desks.color};
+    color:${corTextoContraste(item.event_desks.color)};
+  "
+>
 
       <div class="card-senha">
         ${item.password}
@@ -813,7 +903,7 @@ z-index:99999;
 
             const { data, error } = await supabaseClient
                 .from("events")
-                .select("id,name,period")
+                .select("id,name,period,event_date")
                 .eq("status", "active")
                 .order("event_date");
 
@@ -826,11 +916,17 @@ z-index:99999;
 
             data.forEach(evento => {
 
+                const dataFormatada =
+                    evento.event_date
+                        ? new Date(evento.event_date + "T00:00:00")
+                            .toLocaleDateString("pt-BR")
+                        : "";
+
                 eventoSelect.innerHTML += `
-            <option value="${evento.id}">
-                ${evento.name} • ${evento.period}
-            </option>
-        `;
+    <option value="${evento.id}">
+        ${evento.name} • ${evento.period} • ${dataFormatada}
+    </option>
+`;
 
             });
 
@@ -855,21 +951,18 @@ z-index:99999;
 
         async function iniciar() {
 
-
             loading.style.display = "none";
 
+            // Mantém a tela do computador ativa
+            await manterTelaAtiva();
 
             await carregarUltimas();
 
-
             await carregarPainelAtual();
-
 
             iniciarRealtime();
 
-
         }
-
 
 
         if (EVENT_ID) {
@@ -888,12 +981,16 @@ z-index:99999;
 
         document.addEventListener(
             "visibilitychange",
-            () => {
+            async () => {
 
                 if (
                     document.visibilityState === "visible"
                 ) {
 
+                    // Tenta recuperar o Wake Lock
+                    await manterTelaAtiva();
+
+                    // Mantém a sincronização do painel
                     carregarPainelAtual();
 
                 }

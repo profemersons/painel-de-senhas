@@ -606,8 +606,14 @@
                     evento.id;
 
 
+                const dataFormatada =
+                    evento.event_date
+                        ? new Date(evento.event_date + "T00:00:00")
+                            .toLocaleDateString("pt-BR")
+                        : "";
+
                 option.textContent =
-                    `${evento.name} - ${evento.period}`;
+                    `${evento.name} • ${evento.period} • ${dataFormatada}`;
 
 
 
@@ -684,85 +690,85 @@
 
         async function excluirEvento() {
 
-    console.log("EXCLUINDO EVENTO:", eventoAtual);
+            console.log("EXCLUINDO EVENTO:", eventoAtual);
 
 
-    if (!eventoAtual) {
-        alert("Nenhum evento selecionado");
-        return;
-    }
+            if (!eventoAtual) {
+                alert("Nenhum evento selecionado");
+                return;
+            }
 
 
-    if (!confirm(
-        "Excluir este evento definitivamente?"
-    )) {
-        return;
-    }
+            if (!confirm(
+                "Excluir este evento definitivamente?"
+            )) {
+                return;
+            }
 
 
-    // apagar chamadas
-    let r1 = await supabaseClient
-        .from("calls")
-        .delete()
-        .eq(
-            "event_id",
-            eventoAtual.id
-        );
+            // apagar chamadas
+            let r1 = await supabaseClient
+                .from("calls")
+                .delete()
+                .eq(
+                    "event_id",
+                    eventoAtual.id
+                );
 
 
-    console.log("CALLS:", r1);
-
-
-
-    // apagar mesas
-    let r2 = await supabaseClient
-        .from("event_desks")
-        .delete()
-        .eq(
-            "event_id",
-            eventoAtual.id
-        );
-
-
-    console.log("MESAS:", r2);
+            console.log("CALLS:", r1);
 
 
 
-    // apagar evento
-    let r3 = await supabaseClient
-        .from("events")
-        .delete()
-        .eq(
-            "id",
-            eventoAtual.id
-        );
+            // apagar mesas
+            let r2 = await supabaseClient
+                .from("event_desks")
+                .delete()
+                .eq(
+                    "event_id",
+                    eventoAtual.id
+                );
 
 
-    console.log("EVENTO:", r3);
+            console.log("MESAS:", r2);
 
 
 
-    if(r3.error){
-
-        alert(
-            r3.error.message
-        );
-
-        return;
-
-    }
-
-
-    alert("Evento excluído");
+            // apagar evento
+            let r3 = await supabaseClient
+                .from("events")
+                .delete()
+                .eq(
+                    "id",
+                    eventoAtual.id
+                );
 
 
-    eventoAtual = null;
+            console.log("EVENTO:", r3);
 
 
-    await carregarEventos();
+
+            if (r3.error) {
+
+                alert(
+                    r3.error.message
+                );
+
+                return;
+
+            }
 
 
-}
+            alert("Evento excluído");
+
+
+            eventoAtual = null;
+
+
+            await carregarEventos();
+
+
+        }
 
         // =====================================
         // MESAS
